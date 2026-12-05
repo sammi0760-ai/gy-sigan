@@ -4,6 +4,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>인천계양 상업시설 「시간 (時間)」 | 공식 브랜드 사이트</title>
   <meta name="description" content="인천계양 상업시설 「시간」 반도건설 시공. 상업비율 0.91% 희소가치, 5년 6% 마스터리스 보장, 계약금 연 5% 이자지원, 중도금 무이자.">
+
+  <!-- =====================================================================
+       전환 추적 ID 설정 (Meta Pixel & Google Tag: GA4 / Google Ads)
+       나중에 ID를 변경할 때는 아래 값만 수정하면 전체 페이지에 자동 반영됩니다.
+       ===================================================================== -->
+  <script>
+    window.TRACKING_CONFIG = {
+      // Meta Pixel ID (기존 등록된 픽셀 ID)
+      META_PIXEL_ID: '549342046467394',
+
+      // Google Analytics 4 측정 ID (사용 시 'G-XXXXXXXXXX' 형식으로 입력)
+      GA4_MEASUREMENT_ID: '',
+
+      // Google Ads 전환 ID
+      GOOGLE_ADS_ID: 'AW-669419901',
+
+      // (선택) Google Ads 전환 액션 send_to 값 (예: 'AW-669419901/AbCdEfGhIjKlMnOp')
+      GOOGLE_ADS_LEAD_SEND_TO: '',
+      GOOGLE_ADS_PHONE_SEND_TO: ''
+    };
+  </script>
   <!-- 파비콘 (Favicon - 메인 브랜드 로고 이미지 연동) -->
   <link rel="icon" type="image/png" href="/logo.png">
   <link rel="shortcut icon" type="image/png" href="/logo.png">
@@ -37,23 +58,142 @@
   <meta name="twitter:description" content="인천계양 상업시설 「시간」 반도건설 시공. 상업비율 0.91% 희소가치, 5년 6% 마스터리스 보장, 계약금 연 5% 이자지원, 중도금 무이자.">
   <meta name="twitter:image" content="https://gy-sigan-pi.vercel.app/main_environment_map.jpg">
 
-  <!-- Meta Pixel Code -->
+  <!-- Meta Pixel & Google Tag (GA4 / Google Ads) Code -->
   <script>
-  !function(f,b,e,v,n,t,s)
-  {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
-  n.callMethod.apply(n,arguments):n.queue.push(arguments)};
-  if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
-  n.queue=[];t=b.createElement(e);t.async=!0;
-  t.src=v;s=b.getElementsByTagName(e)[0];
-  s.parentNode.insertBefore(t,s)}(window, document,'script',
-  'https://connect.facebook.net/en_US/fbevents.js');
-  fbq('init', '549342046467394');
-  fbq('track', 'PageView');
+    (function (w, d) {
+      var cfg = w.TRACKING_CONFIG || {};
+
+      function isValidTrackingId(id) {
+        if (typeof id !== 'string') return false;
+        var trimmed = id.trim();
+        return trimmed !== '' &&
+          trimmed.indexOf('G-XXXXXXXXXX') === -1 &&
+          trimmed.indexOf('AW-XXXXXXXXXX') === -1;
+      }
+
+      function safeTrack(label, fn) {
+        try {
+          fn();
+        } catch (err) {
+          console.warn(label + ' 추적 오류:', err);
+        }
+      }
+
+      // 1. Meta Pixel 초기화 (PageView)
+      var metaPixelId = isValidTrackingId(cfg.META_PIXEL_ID) ? cfg.META_PIXEL_ID.trim() : '';
+      if (metaPixelId) {
+        !function (f, b, e, v, n, t, s) {
+          if (f.fbq) return;
+          n = f.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+          };
+          if (!f._fbq) f._fbq = n;
+          n.push = n; n.loaded = !0; n.version = '2.0';
+          n.queue = [];
+          t = b.createElement(e); t.async = !0; t.id = 'meta-pixel-script';
+          t.src = v;
+          s = b.getElementsByTagName(e)[0];
+          s.parentNode.insertBefore(t, s);
+        }(w, d, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+        w.fbq('init', metaPixelId);
+        w.fbq('track', 'PageView');
+      }
+
+      // 2. Google Tag (GA4 / Google Ads) 초기화
+      w.dataLayer = w.dataLayer || [];
+      if (typeof w.gtag !== 'function') {
+        w.gtag = function () { w.dataLayer.push(arguments); };
+      }
+      var ga4Id = isValidTrackingId(cfg.GA4_MEASUREMENT_ID) ? cfg.GA4_MEASUREMENT_ID.trim() : '';
+      var adsId = isValidTrackingId(cfg.GOOGLE_ADS_ID) ? cfg.GOOGLE_ADS_ID.trim() : '';
+      var primaryGoogleId = ga4Id || adsId;
+
+      if (primaryGoogleId && !d.getElementById('google-gtag-script')) {
+        var gs = d.createElement('script');
+        gs.async = true;
+        gs.id = 'google-gtag-script';
+        gs.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(primaryGoogleId);
+        (d.head || d.getElementsByTagName('head')[0]).appendChild(gs);
+      }
+      w.gtag('js', new Date());
+      if (ga4Id) w.gtag('config', ga4Id);
+      if (adsId) w.gtag('config', adsId);
+
+      function trackEvent(metaEvent, metaParams, googleEvent, googleParams, adsSendTo) {
+        if (metaPixelId && typeof w.fbq === 'function') {
+          safeTrack('Meta Pixel ' + metaEvent, function () {
+            w.fbq('track', metaEvent, metaParams);
+          });
+        }
+        if (typeof w.gtag === 'function') {
+          safeTrack('Google ' + googleEvent, function () {
+            w.gtag('event', googleEvent, googleParams);
+            if (isValidTrackingId(adsSendTo)) {
+              w.gtag('event', 'conversion', { send_to: adsSendTo.trim() });
+            }
+          });
+        }
+      }
+
+      // 3. 관심고객 등록 폼 제출 전환 추적 (Meta: Lead / Google: generate_lead)
+      w.trackLeadConversion = function (payload) {
+        var formType = (payload && payload.formType) || '관심고객 등록';
+        var block = (payload && payload.block) || '전체상담';
+        trackEvent(
+          'Lead',
+          { content_name: formType, content_category: block },
+          'generate_lead',
+          {
+            event_category: 'lead',
+            event_label: formType,
+            form_type: formType,
+            interest_block: block
+          },
+          cfg.GOOGLE_ADS_LEAD_SEND_TO
+        );
+      };
+
+      // 4. 전화 걸기 버튼 클릭 전환 추적 (Meta: Contact / Google: phone_click)
+      w.trackPhoneClick = function (phoneNumber, locationLabel) {
+        var phone = phoneNumber || '1599-3554';
+        var label = locationLabel || '대표문의 전화';
+        trackEvent(
+          'Contact',
+          { content_name: label, content_category: phone },
+          'phone_click',
+          {
+            event_category: 'engagement',
+            event_label: label,
+            phone_number: phone,
+            transport_type: 'beacon'
+          },
+          cfg.GOOGLE_ADS_PHONE_SEND_TO
+        );
+      };
+
+      function resolveCallLocation(el) {
+        if (el.getAttribute('data-call-location')) return el.getAttribute('data-call-location');
+        if (el.closest('aside')) return '모바일 하단 고정바';
+        if (el.closest('#mainHeader')) return '상단 헤더';
+        if (el.closest('#sec-hero')) return '히어로 섹션';
+        if (el.closest('#sec-location')) return '오시는 길 섹션';
+        return '상단 바 / 기타';
+      }
+
+      d.addEventListener('click', function (e) {
+        if (typeof isEditing !== 'undefined' && isEditing) return;
+        var telLink = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+        if (!telLink) return;
+        var rawHref = telLink.getAttribute('href') || '';
+        var phoneNumber = rawHref.replace(/^tel:/i, '').trim() || '1599-3554';
+        w.trackPhoneClick(phoneNumber, resolveCallLocation(telLink));
+      });
+    })(window, document);
   </script>
   <noscript><img height="1" width="1" style="display:none"
   src="https://www.facebook.com/tr?id=549342046467394&ev=PageView&noscript=1"
   /></noscript>
-  <!-- End Meta Pixel Code -->
+  <!-- End Meta Pixel & Google Tag Code -->
 
   <!-- Danggeun Market Code -->
   <script>
@@ -2001,6 +2141,11 @@
           }
         } catch (e) {
           console.warn('당근마켓 픽셀 이벤트 추적 오류:', e);
+        }
+
+        // 4. Meta Pixel (Lead) & Google Tag (generate_lead) 전환 추적
+        if (typeof window.trackLeadConversion === 'function') {
+          window.trackLeadConversion(payload);
         }
         return true;
       } catch (err) {

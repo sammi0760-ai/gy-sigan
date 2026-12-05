@@ -1,11 +1,90 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { 
   PhoneCall, Phone, CalendarCheck, Menu, X,
   Gem, Users, Cpu, Trees, Train, HeartHandshake,
   Check, MapPin, Copy, CheckCircle, ShieldCheck, ClipboardPen
 } from "lucide-react";
+
+// =====================================================================
+// 전환 추적 ID 설정 (Vercel 환경변수 우선, 미설정 시 아래 기본값 사용)
+// =====================================================================
+const TRACKING_CONFIG = {
+  META_PIXEL_ID: process.env.NEXT_PUBLIC_META_PIXEL_ID || "549342046467394",
+  GA4_MEASUREMENT_ID: process.env.NEXT_PUBLIC_GA4_MEASUREMENT_ID || "",
+  GOOGLE_ADS_ID: process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || "AW-669419901",
+  GOOGLE_ADS_LEAD_SEND_TO: process.env.NEXT_PUBLIC_GOOGLE_ADS_LEAD_SEND_TO || "",
+  GOOGLE_ADS_PHONE_SEND_TO: process.env.NEXT_PUBLIC_GOOGLE_ADS_PHONE_SEND_TO || "",
+};
+
+declare global {
+  interface Window {
+    fbq?: ((...args: unknown[]) => void) & {
+      callMethod?: (...args: unknown[]) => void;
+      queue?: unknown[];
+      push?: (...args: unknown[]) => void;
+      loaded?: boolean;
+      version?: string;
+    };
+    _fbq?: unknown;
+    dataLayer?: unknown[];
+    gtag?: (...args: unknown[]) => void;
+  }
+}
+
+function isValidTrackingId(id: string): boolean {
+  const trimmed = id.trim();
+  return (
+    trimmed !== "" &&
+    !trimmed.includes("G-XXXXXXXXXX") &&
+    !trimmed.includes("AW-XXXXXXXXXX")
+  );
+}
+
+function trackEvent(
+  metaEvent: "Lead" | "Contact",
+  metaParams: Record<string, string>,
+  googleEvent: "generate_lead" | "phone_click",
+  googleParams: Record<string, string>,
+  adsSendTo: string
+): void {
+  if (typeof window === "undefined") return;
+  if (typeof window.fbq === "function" && isValidTrackingId(TRACKING_CONFIG.META_PIXEL_ID)) {
+    window.fbq("track", metaEvent, metaParams);
+  }
+  if (typeof window.gtag === "function") {
+    window.gtag("event", googleEvent, googleParams);
+    if (isValidTrackingId(adsSendTo)) {
+      window.gtag("event", "conversion", { send_to: adsSendTo.trim() });
+    }
+  }
+}
+
+function trackLeadConversion(formType: string): void {
+  trackEvent(
+    "Lead",
+    { content_name: formType },
+    "generate_lead",
+    { event_category: "lead", event_label: formType, form_type: formType },
+    TRACKING_CONFIG.GOOGLE_ADS_LEAD_SEND_TO
+  );
+}
+
+function trackPhoneClick(phoneNumber: string, locationLabel: string): void {
+  trackEvent(
+    "Contact",
+    { content_name: locationLabel, content_category: phoneNumber },
+    "phone_click",
+    {
+      event_category: "engagement",
+      event_label: locationLabel,
+      phone_number: phoneNumber,
+      transport_type: "beacon",
+    },
+    TRACKING_CONFIG.GOOGLE_ADS_PHONE_SEND_TO
+  );
+}
 
 export default function CommercialLandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -14,12 +93,71 @@ export default function CommercialLandingPage() {
   const [successModal, setSuccessModal] = useState(false);
   const [customer, setCustomer] = useState({ name: "", phone: "" });
 
+  useEffect(() => {
+    const metaId = isValidTrackingId(TRACKING_CONFIG.META_PIXEL_ID)
+      ? TRACKING_CONFIG.META_PIXEL_ID.trim()
+      : "";
+    if (metaId && !window.fbq) {
+      const fbqFn = function (...args: unknown[]) {
+        if (fbqFn.callMethod) {
+          fbqFn.callMethod(...args);
+        } else {
+          fbqFn.queue?.push(args);
+        }
+      } as NonNullable<Window["fbq"]>;
+      fbqFn.queue = [];
+      fbqFn.loaded = true;
+      fbqFn.version = "2.0";
+      fbqFn.push = fbqFn;
+      window.fbq = fbqFn;
+      if (!window._fbq) window._fbq = fbqFn;
+
+      if (!document.getElementById("meta-pixel-script")) {
+        const script = document.createElement("script");
+        script.id = "meta-pixel-script";
+        script.async = true;
+        script.src = "https://connect.facebook.net/en_US/fbevents.js";
+        document.head.appendChild(script);
+      }
+      window.fbq("init", metaId);
+      window.fbq("track", "PageView");
+    }
+
+    window.dataLayer = window.dataLayer || [];
+    if (typeof window.gtag !== "function") {
+      window.gtag = function (...args: unknown[]) {
+        window.dataLayer?.push(args);
+      };
+    }
+
+    const ga4Id = isValidTrackingId(TRACKING_CONFIG.GA4_MEASUREMENT_ID)
+      ? TRACKING_CONFIG.GA4_MEASUREMENT_ID.trim()
+      : "";
+    const adsId = isValidTrackingId(TRACKING_CONFIG.GOOGLE_ADS_ID)
+      ? TRACKING_CONFIG.GOOGLE_ADS_ID.trim()
+      : "";
+    const primaryGoogleId = ga4Id || adsId;
+
+    if (primaryGoogleId && !document.getElementById("google-gtag-script")) {
+      const script = document.createElement("script");
+      script.id = "google-gtag-script";
+      script.async = true;
+      script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryGoogleId)}`;
+      document.head.appendChild(script);
+    }
+
+    window.gtag("js", new Date());
+    if (ga4Id) window.gtag("config", ga4Id);
+    if (adsId) window.gtag("config", adsId);
+  }, []);
+
   const handleQuickSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
     const name = (form.elements.namedItem("userName") as HTMLInputElement).value;
     const phone = (form.elements.namedItem("userPhone") as HTMLInputElement).value;
     setCustomer({ name, phone });
+    trackLeadConversion("상단 퀵 폼");
     setSuccessModal(true);
     form.reset();
   };
@@ -30,6 +168,7 @@ export default function CommercialLandingPage() {
     const name = (form.elements.namedItem("mainName") as HTMLInputElement).value;
     const phone = (form.elements.namedItem("mainPhone") as HTMLInputElement).value;
     setCustomer({ name, phone });
+    trackLeadConversion("하단 관심고객 상담 폼");
     setSuccessModal(true);
     form.reset();
   };
@@ -54,7 +193,11 @@ export default function CommercialLandingPage() {
           </div>
           <div className="flex items-center space-x-6">
             <span className="text-slate-400">분양홍보관 직통</span>
-            <a href="tel:1599-3554" className="text-[#c9a875] font-bold text-sm hover:text-white transition flex items-center">
+            <a
+              href="tel:1599-3554"
+              onClick={() => trackPhoneClick("1599-3554", "상단 탑바")}
+              className="text-[#c9a875] font-bold text-sm hover:text-white transition flex items-center"
+            >
               <PhoneCall className="w-3.5 h-3.5 mr-1" />
               1599-3554
             </a>
@@ -87,7 +230,11 @@ export default function CommercialLandingPage() {
             </nav>
 
             <div className="hidden sm:flex items-center space-x-4">
-              <a href="tel:1599-3554" className="text-sm font-bold text-slate-900 flex items-center">
+              <a
+                href="tel:1599-3554"
+                onClick={() => trackPhoneClick("1599-3554", "상단 헤더")}
+                className="text-sm font-bold text-slate-900 flex items-center"
+              >
                 <Phone className="w-4 h-4 mr-1 text-[#0f3d2e]" />
                 1599-3554
               </a>
@@ -229,7 +376,11 @@ export default function CommercialLandingPage() {
       {/* Mobile Sticky Bar */}
       <aside aria-label="모바일 빠른 예약 및 상담" className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white/95 border-t border-slate-200 p-2.5 shadow-lg">
         <div className="grid grid-cols-2 gap-2">
-          <a href="tel:1599-3554" className="flex items-center justify-center py-3 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 font-bold text-sm">
+          <a
+            href="tel:1599-3554"
+            onClick={() => trackPhoneClick("1599-3554", "모바일 하단 고정바")}
+            className="flex items-center justify-center py-3 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 font-bold text-sm"
+          >
             <PhoneCall className="w-4 h-4 mr-1 text-[#0f3d2e]" />
             전화상담 연결
           </a>
